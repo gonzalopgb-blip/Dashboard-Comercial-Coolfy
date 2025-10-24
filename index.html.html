@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Comercial - Aire Acondicionado</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: #f8f9fa;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-left h1 {
+            font-size: 2.5em;
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header-left p {
+            color: #718096;
+            font-size: 1.1em;
+        }
+
+        .header-right {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .file-upload {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            border: 3px dashed #cbd5e0;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .file-upload:hover {
+            border-color: #667eea;
+            background: #f7fafc;
+        }
+
+        .file-upload.active {
+            border-color: #10b981;
+            background: #d1fae5;
+        }
+
+        .file-upload input {
+            display: none;
+        }
+
+        .last-update {
+            background: white;
+            padding: 12px 20px;
+            border-radius: 10px;
+            color: #4a5568;
+            font-size: 0.9em;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .last-update strong {
+            color: #667eea;
+        }
+
+        .filter-section {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            background: #e2e8f0;
+            color: #4a5568;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9em;
+        }
+
+        .filter-btn:hover {
+            background: #cbd5e0;
+            transform: translateY(-2px);
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+            border-left: 5px solid;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+
+        .kpi-card.blue { border-left-color: #3b82f6; }
+        .kpi-card.green { border-left-color: #10b981; }
+        .kpi-card.purple { border-left-color: #8b5cf6; }
+        .kpi-card.orange { border-left-color: #f59e0b; }
+        .kpi-card.red { border-left-color: #ef4444; }
+        .kpi-card.cyan { border-left-color: #06b6d4; }
+
+        .kpi-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .kpi-title {
+            color: #718096;
+            font-size: 0.85em;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .kpi-icon.blue { background: #dbeafe; }
+        .kpi-icon.green { background: #d1fae5; }
+        .kpi-icon.purple { background: #ede9fe; }
+        .kpi-icon.orange { background: #fef3c7; }
+        .kpi-icon.red { background: #fee2e2; }
+        .kpi-icon.cyan { background: #cffafe; }
+
+        .kpi-value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .kpi-subtitle {
+            color: #10b981;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+        }
+
+        .chart-title {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .table-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f7fafc;
+            padding: 12px;
+            text-align: left;
+            font-weight: 700;
+            color: #2d3748;
+            border-bottom: 2px solid #e2e8f0;
+            font-size: 0.85em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #4a5568;
+            font-size: 0.9em;
+        }
+
+        tr:hover {
+            background: #f7fafc;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.8em;
+        }
+
+        .badge.success {
+            background: #d1fae5;
+            color: #047857;
+        }
+
+        .badge.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge.danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, #ebf4ff 0%, #e0e7ff 100%);
+            border-left: 5px solid #3b82f6;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        .info-box h3 {
+            color: #1e40af;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .info-box p {
+            color: #3730a3;
+            margin: 5px 0;
+            font-size: 0.95em;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <h1>🌡️ Dashboard Comercial</h1>
+                <p>Instalaciones de Aire Acondicionado - Análisis de Ventas y Márgenes</p>
+            </div>
+            <div class="header-right">
+                <div class="last-update" id="last-update">
+                    Sube tu archivo CSV actualizado
+                </div>
+            </div>
+        </div>
+
+        <!-- File Upload -->
+        <div class="file-upload" id="fileUpload">
+            <input type="file" id="fileInput" accept=".csv" />
+            <h3 style="color: #4a5568; margin-bottom: 10px;">📁 Arrastra tu archivo CSV aquí</h3>
+            <p style="color: #718096;">o haz clic para seleccionar</p>
+            <p style="color: #a0aec0; font-size: 0.85em; margin-top: 10px;">Dashboard_Comercial_-_Import_OD.csv</p>
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-section" id="filterSection" style="display: none;">
+            <h3 style="margin-bottom: 15px; color: #2d3748;">🔍 Filtros</h3>
+            <div class="filter-buttons">
+                <button class="filter-btn active" onclick="filtrarPeriodo('todo')">Todo el período</button>
+                <button class="filter-btn" onclick="filtrarPeriodo('2025')">2025</button>
+                <button class="filter-btn" onclick="filtrarPeriodo('2024')">2024</button>
+                <button class="filter-btn" onclick="filtrarPeriodo('trimestre')">Último trimestre</button>
+                <button class="filter-btn" onclick="filtrarPeriodo('mes')">Último mes</button>
+            </div>
+        </div>
+
+        <!-- KPIs -->
+        <div id="kpiSection" style="display: none;">
+            <div class="kpi-grid">
+                <div class="kpi-card blue">
+                    <div class="kpi-header">
+                        <div>
+                            <div class="kpi-title">Ventas Totales</div>
+                            <div class="kpi-value" id="ventas-totales">-</div>
+                            <div class="kpi-subtitle" id="ventas-subtitle">-</div>
+                        </div>
+                        <div class="kpi-icon blue">💰</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card green">
+                    <div class="kpi-header">
+                        <div>
+                            <div class="kpi-title">Margen Total</div>
+                            <div class="kpi-value" id="margen-total">-</div>
+                            <div class="kpi-subtitle" id="margen-subtitle">-</div>
+                        </div>
+                        <div class="kpi-icon green">📈</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card purple">
+                    <div class="kpi-header">
+                        <div>
+                            <div class="kpi-title">Instalaciones</div>
+                            <div class="kpi-value" id="total-instalaciones">-</div>
+                            <div class="kpi-subtitle" id="instalaciones-subtitle">-</div>
+                        </div>
+                        <div class="kpi-icon purple">🔧</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card orange">
+                    <div class="kpi-header">
+                        <div>
+                            <div class="kpi-title">Ticket Promedio</div>
+                            <div class="kpi-value" id="ticket-promedio">-</div>
+                            <div class="kpi-subtitle">Por instalación</div>
+                        </div>
+                        <div class="kpi-icon orange">📊</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card cyan">
+                    <div class="kpi-header">
+                        <div>
+                            <div class="kpi-title">Coste Total</div>
+                            <div class="kpi-value" id="coste-total">-</div>
+                            <div class="kpi-subtitle" id="coste-subtitle">-</div>
+                        </div>
+                        <div class="kpi-icon cyan">💸</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card red">
+                    <div class="kpi-header">
+                        <div>
+                            <div class="kpi-title">% Margen Promedio</div>
+                            <div class="kpi-value" id="margen-porcentaje">-</div>
+                            <div class="kpi-subtitle">Sobre ventas</div>
+                        </div>
+                        <div class="kpi-icon red">📉</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gráficos -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h2 class="chart-title">Evolución Mensual de Ventas (por Last Modified Date)</h2>
+                    <div class="chart-container">
+                        <canvas id="chartVentas"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <h2 class="chart-title">Ventas por Tipo de Máquina</h2>
+                    <div class="chart-container">
+                        <canvas id="chartMaquinas"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h2 class="chart-title">Top 10 Ciudades por Ventas</h2>
+                    <div class="chart-container">
+                        <canvas id="chartCiudades"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <h2 class="chart-title">Distribución de Márgenes</h2>
+                    <div class="chart-container">
+                        <canvas id="chartMargenes"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla -->
+            <div class="table-card">
+                <h2 class="chart-title">Últimas Instalaciones (Top 20)</h2>
+                <div id="tabla-container">
+                    <p style="color: #718096;">Cargando datos...</p>
+                </div>
+            </div>
+
+            <!-- Info Box -->
+            <div class="info-box">
+                <h3>✅ Dashboard actualizado con tus datos reales</h3>
+                <p>📊 Mostrando análisis completo de ventas, márgenes y rendimiento</p>
+                <p>📅 <strong>Create Date</strong>: Fecha de creación del deal | <strong>Last Modified Date</strong>: Fecha de venta real (usada en gráficos y filtros)</p>
+                <p>🔄 Sube un nuevo archivo CSV para actualizar los datos</p>
+                <p>💾 Los datos incluyen: Amount SO, Coste SO, % Margen, Deal Stage y más</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chartVentas, chartMaquinas, chartCiudades, chartMargenes;
+        let datosOriginales = [];
+        let datosFiltrados = [];
+        let periodoActual = 'todo';
+
+        // Función para formatear moneda
+        function formatCurrency(value) {
+            if (!value || isNaN(value)) return '0€';
+            return new Intl.NumberFormat('es-ES', {
+                style: 'currency',
+                currency: 'EUR',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(value);
+        }
+
+        // Función para parsear valores monetarios del CSV
+        function parseMoney(str) {
+            if (!str) return 0;
+            // Eliminar símbolo € y espacios, convertir coma a punto
+            const cleaned = String(str).replace(/[€\s]/g, '').replace(',', '.');
+            const value = parseFloat(cleaned);
+            return isNaN(value) ? 0 : value;
+        }
+
+        // Función para parsear porcentaje
+        function parsePercentage(str) {
+            if (!str) return 0;
+            const cleaned = String(str).replace('%', '');
+            const value = parseFloat(cleaned);
+            return isNaN(value) ? 0 : value;
+        }
+
+        // Setup file upload
+        const fileUpload = document.getElementById('fileUpload');
+        const fileInput = document.getElementById('fileInput');
+
+        fileUpload.addEventListener('click', () => fileInput.click());
+        
+        fileUpload.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileUpload.classList.add('active');
+        });
+
+        fileUpload.addEventListener('dragleave', () => {
+            fileUpload.classList.remove('active');
+        });
+
+        fileUpload.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileUpload.classList.remove('active');
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) handleFile(file);
+        });
+
+        function handleFile(file) {
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    datosOriginales = results.data;
+                    procesarDatos(datosOriginales);
+                    
+                    document.getElementById('last-update').innerHTML = 
+                        `Última actualización: <strong>${new Date().toLocaleString('es-ES')}</strong>`;
+                    document.getElementById('filterSection').style.display = 'block';
+                    document.getElementById('kpiSection').style.display = 'block';
+                    fileUpload.style.display = 'none';
+                }
+            });
+        }
+
+        function procesarDatos(datos) {
+            console.log('Total registros:', datos.length);
+            
+            // Filtrar solo deals cerrados ganados con valores
+            datosFiltrados = datos.filter(row => {
+                const stage = row['Deal Stage'] || '';
+                const amountSO = parseMoney(row['Amount SO']);
+                
+                // Solo incluir "Closed won" con Amount SO > 0
+                return stage.toLowerCase().includes('closed won') && amountSO > 0;
+            }).map(row => ({
+                dealName: row['Deal Name'] || '',
+                ciudad: row['Ciudad'] || 'Sin ciudad',
+                amountSO: parseMoney(row['Amount SO']),
+                costeSO: parseMoney(row['Coste SO']),
+                margenPorcentaje: parsePercentage(row['% Margen']),
+                maquina: row['Maquina ideal '] || 'Sin especificar',
+                createDate: row['Create Date'] || '',
+                lastModifiedDate: row['Last Modified Date'] || '',
+                dealOwner: row['Deal owner'] || '',
+                canal: row['Canal de entrada'] || '',
+                unidadNegocio: row['Unidad de negocio'] || ''
+            }));
+
+            console.log('Deals Closed Won con Amount SO:', datosFiltrados.length);
+
+            // Calcular margen en euros basado en Amount SO y Coste SO
+            datosFiltrados.forEach(row => {
+                row.margenEuros = row.amountSO - row.costeSO;
+            });
+
+            aplicarFiltroPeriodo();
+        }
+
+        function filtrarPeriodo(periodo) {
+            periodoActual = periodo;
+            
+            // Actualizar botones activos
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            aplicarFiltroPeriodo();
+        }
+
+        function aplicarFiltroPeriodo() {
+            let datosFiltradosPeriodo = [...datosFiltrados];
+            
+            if (periodoActual !== 'todo') {
+                const hoy = new Date();
+                datosFiltradosPeriodo = datosFiltrados.filter(row => {
+                    if (!row.lastModifiedDate) return false;
+                    
+                    const fecha = new Date(row.lastModifiedDate);
+                    if (isNaN(fecha.getTime())) return false;
+                    
+                    if (periodoActual === '2025') {
+                        return fecha.getFullYear() === 2025;
+                    } else if (periodoActual === '2024') {
+                        return fecha.getFullYear() === 2024;
+                    } else if (periodoActual === 'trimestre') {
+                        const tresMesesAtras = new Date(hoy);
+                        tresMesesAtras.setMonth(hoy.getMonth() - 3);
+                        return fecha >= tresMesesAtras;
+                    } else if (periodoActual === 'mes') {
+                        const unMesAtras = new Date(hoy);
+                        unMesAtras.setMonth(hoy.getMonth() - 1);
+                        return fecha >= unMesAtras;
+                    }
+                    return true;
+                });
+            }
+
+            actualizarDashboard(datosFiltradosPeriodo);
+        }
+
+        function actualizarDashboard(datos) {
+            // Calcular KPIs
+            const ventasTotales = datos.reduce((sum, item) => sum + item.amountSO, 0);
+            const costeTot al = datos.reduce((sum, item) => sum + item.costeSO, 0);
+            const margenTotal = datos.reduce((sum, item) => sum + item.margenEuros, 0);
+            const totalInstalaciones = datos.length;
+            const ticketPromedio = totalInstalaciones > 0 ? ventasTotales / totalInstalaciones : 0;
+            const margenPorcentajePromedio = ventasTotales > 0 ? (margenTotal / ventasTotales * 100).toFixed(1) : 0;
+
+            // Actualizar KPIs
+            document.getElementById('ventas-totales').textContent = formatCurrency(ventasTotales);
+            document.getElementById('ventas-subtitle').textContent = `${totalInstalaciones} instalaciones`;
+            document.getElementById('margen-total').textContent = formatCurrency(margenTotal);
+            document.getElementById('margen-subtitle').textContent = `${margenPorcentajePromedio}% promedio`;
+            document.getElementById('total-instalaciones').textContent = totalInstalaciones;
+            document.getElementById('instalaciones-subtitle').textContent = 'Closed Won';
+            document.getElementById('ticket-promedio').textContent = formatCurrency(ticketPromedio);
+            document.getElementById('coste-total').textContent = formatCurrency(costeTotal);
+            document.getElementById('coste-subtitle').textContent = `ROI: ${((ventasTotales / costeTotal - 1) * 100).toFixed(1)}%`;
+            document.getElementById('margen-porcentaje').textContent = margenPorcentajePromedio + '%';
+
+            // Preparar datos para gráficos
+            prepararGraficos(datos);
+            
+            // Crear tabla
+            crearTabla(datos);
+        }
+
+        function prepararGraficos(datos) {
+            // Agrupar por mes (usando Last Modified Date - fecha de venta real)
+            const ventasPorMes = {};
+            datos.forEach(item => {
+                if (item.lastModifiedDate) {
+                    const fecha = new Date(item.lastModifiedDate);
+                    if (!isNaN(fecha.getTime())) {
+                        const mes = fecha.toLocaleString('es-ES', { month: 'short', year: '2-digit' });
+                        if (!ventasPorMes[mes]) {
+                            ventasPorMes[mes] = { ventas: 0, margen: 0, instalaciones: 0 };
+                        }
+                        ventasPorMes[mes].ventas += item.amountSO;
+                        ventasPorMes[mes].margen += item.margenEuros;
+                        ventasPorMes[mes].instalaciones += 1;
+                    }
+                }
+            });
+
+            const meses = Object.keys(ventasPorMes).sort();
+            const ventasData = meses.map(m => ventasPorMes[m].ventas);
+            const margenData = meses.map(m => ventasPorMes[m].margen);
+
+            // Agrupar por tipo de máquina
+            const ventasPorMaquina = {};
+            datos.forEach(item => {
+                const maquina = item.maquina || 'Sin especificar';
+                ventasPorMaquina[maquina] = (ventasPorMaquina[maquina] || 0) + item.amountSO;
+            });
+
+            const maquinas = Object.keys(ventasPorMaquina);
+            const ventasMaquinas = Object.values(ventasPorMaquina);
+
+            // Agrupar por ciudad (top 10)
+            const ventasPorCiudad = {};
+            datos.forEach(item => {
+                const ciudad = item.ciudad;
+                ventasPorCiudad[ciudad] = (ventasPorCiudad[ciudad] || 0) + item.amountSO;
+            });
+
+            const ciudadesOrdenadas = Object.entries(ventasPorCiudad)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 10);
+            const ciudades = ciudadesOrdenadas.map(c => c[0]);
+            const ventasCiudades = ciudadesOrdenadas.map(c => c[1]);
+
+            // Distribución de márgenes
+            const rangosMargen = {
+                '0-10%': 0,
+                '10-20%': 0,
+                '20-30%': 0,
+                '30-40%': 0,
+                '40-50%': 0,
+                '50%+': 0
+            };
+
+            datos.forEach(item => {
+                const margen = item.margenPorcentaje;
+                if (margen < 10) rangosMargen['0-10%']++;
+                else if (margen < 20) rangosMargen['10-20%']++;
+                else if (margen < 30) rangosMargen['20-30%']++;
+                else if (margen < 40) rangosMargen['30-40%']++;
+                else if (margen < 50) rangosMargen['40-50%']++;
+                else rangosMargen['50%+']++;
+            });
+
+            // Crear gráficos
+            crearGraficoVentas(meses, ventasData, margenData);
+            crearGraficoMaquinas(maquinas, ventasMaquinas);
+            crearGraficoCiudades(ciudades, ventasCiudades);
+            crearGraficoMargenes(Object.keys(rangosMargen), Object.values(rangosMargen));
+        }
+
+        function crearGraficoVentas(labels, ventas, margen) {
+            const ctx = document.getElementById('chartVentas').getContext('2d');
+            
+            if (chartVentas) chartVentas.destroy();
+
+            chartVentas = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Ventas (€)',
+                        data: ventas,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: 'Margen (€)',
+                        data: margen,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true, position: 'top' },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => context.dataset.label + ': ' + formatCurrency(context.parsed.y)
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: (value) => formatCurrency(value)
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function crearGraficoMaquinas(labels, data) {
+            const ctx = document.getElementById('chartMaquinas').getContext('2d');
+            
+            if (chartMaquinas) chartMaquinas.destroy();
+
+            const colors = ['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#ec4899'];
+
+            chartMaquinas = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: colors.slice(0, labels.length),
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => context.label + ': ' + formatCurrency(context.parsed)
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function crearGraficoCiudades(labels, data) {
+            const ctx = document.getElementById('chartCiudades').getContext('2d');
+            
+            if (chartCiudades) chartCiudades.destroy();
+
+            chartCiudades = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Ventas',
+                        data: data,
+                        backgroundColor: '#8b5cf6',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => formatCurrency(context.parsed.y)
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: (value) => formatCurrency(value)
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function crearGraficoMargenes(labels, data) {
+            const ctx = document.getElementById('chartMargenes').getContext('2d');
+            
+            if (chartMargenes) chartMargenes.destroy();
+
+            chartMargenes = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Número de instalaciones',
+                        data: data,
+                        backgroundColor: ['#ef4444', '#f59e0b', '#fbbf24', '#10b981', '#06b6d4', '#3b82f6'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 }
+                        }
+                    }
+                }
+            });
+        }
+
+        function crearTabla(datos) {
+            const ultimos = datos
+                .sort((a, b) => new Date(b.lastModifiedDate) - new Date(a.lastModifiedDate))
+                .slice(0, 20);
+
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cliente / Deal</th>
+                            <th>Ciudad</th>
+                            <th>Máquina</th>
+                            <th>Creación</th>
+                            <th>Última Mod.</th>
+                            <th style="text-align: right;">Amount SO</th>
+                            <th style="text-align: right;">Coste SO</th>
+                            <th style="text-align: right;">Margen €</th>
+                            <th style="text-align: right;">% Margen</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            ultimos.forEach(item => {
+                const badgeClass = item.margenPorcentaje >= 30 ? 'success' : item.margenPorcentaje >= 20 ? 'warning' : 'danger';
+                const fechaCreacion = item.createDate ? new Date(item.createDate).toLocaleDateString('es-ES') : '-';
+                const fechaModificacion = item.lastModifiedDate ? new Date(item.lastModifiedDate).toLocaleDateString('es-ES') : '-';
+                
+                html += `
+                    <tr>
+                        <td><strong>${item.dealName.substring(0, 40)}${item.dealName.length > 40 ? '...' : ''}</strong></td>
+                        <td>${item.ciudad}</td>
+                        <td>${item.maquina}</td>
+                        <td>${fechaCreacion}</td>
+                        <td><strong>${fechaModificacion}</strong></td>
+                        <td style="text-align: right;"><strong>${formatCurrency(item.amountSO)}</strong></td>
+                        <td style="text-align: right;">${formatCurrency(item.costeSO)}</td>
+                        <td style="text-align: right; color: #10b981;"><strong>${formatCurrency(item.margenEuros)}</strong></td>
+                        <td style="text-align: right;"><span class="badge ${badgeClass}">${item.margenPorcentaje.toFixed(1)}%</span></td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            document.getElementById('tabla-container').innerHTML = html;
+        }
+    </script>
+</body>
+</html>
